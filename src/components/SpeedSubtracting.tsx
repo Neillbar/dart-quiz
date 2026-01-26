@@ -267,21 +267,17 @@ const SpeedSubtracting: React.FC = () => {
                     </div>
                   </div>
                   
-                  <input
-                    type="number"
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    className={`w-full max-w-[200px] mx-auto mt-3 px-3 py-2 text-xl text-center rounded-lg transition-all block ${
-                      showError 
-                        ? 'bg-red-100 border-2 border-red-500 text-red-700' 
+                  <div
+                    className={`w-full max-w-[200px] mx-auto mt-3 px-3 py-2 text-xl text-center rounded-lg transition-all min-h-[44px] flex items-center justify-center ${
+                      showError
+                        ? 'bg-red-100 border-2 border-red-500 text-red-700'
                         : showSuccess
                         ? 'bg-green-100 border-2 border-green-500 text-green-700'
                         : 'bg-white text-gray-800'
                     }`}
-                    placeholder="Answer"
-                    autoFocus
-                  />
+                  >
+                    {inputValue || <span className="text-gray-400">Answer</span>}
+                  </div>
                   
                   {showError && (
                     <p className="text-red-400 text-sm mt-2 text-center animate-pulse">

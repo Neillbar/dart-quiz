@@ -50,11 +50,11 @@ export async function getRandomQuizQuestions(count: number = 10): Promise<QuizOp
     return [];
   }
   
-  // Filter out NO OUTSHOT options for regular questions
-  const validOptions = allOptions.filter(option => !option.isNoOutshot && option.darts > 0);
-  
-  // Also include some NO OUTSHOT questions
-  const noOutshotOptions = allOptions.filter(option => option.isNoOutshot || option.darts === 0);
+  // Filter out NO OUTSHOT options for regular questions, and exclude numbers 1-60
+  const validOptions = allOptions.filter(option => !option.isNoOutshot && option.darts > 0 && option.id > 60);
+
+  // Also include some NO OUTSHOT questions (but only those above 60)
+  const noOutshotOptions = allOptions.filter(option => (option.isNoOutshot || option.darts === 0) && option.id > 60);
   
   
   if (validOptions.length === 0) {

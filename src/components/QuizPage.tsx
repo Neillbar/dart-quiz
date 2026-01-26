@@ -125,8 +125,10 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
       const newInputs = [...currentInputs];
       if (value === 'clear') {
         newInputs[currentInputIndex] = '';
+        setCurrentInputs(newInputs);
       } else if (value === 'backspace') {
         newInputs[currentInputIndex] = newInputs[currentInputIndex].slice(0, -1);
+        setCurrentInputs(newInputs);
       } else {
         // Only allow up to 2 digits (max dart score is 60)
         if (newInputs[currentInputIndex].length < 2) {
@@ -135,10 +137,14 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
           const numValue = parseInt(newValue);
           if (numValue <= 60) {
             newInputs[currentInputIndex] = newValue;
+            setCurrentInputs(newInputs);
+            // Auto-advance to next input when 2 digits entered
+            if (newValue.length === 2 && currentInputIndex < currentInputs.length - 1) {
+              setCurrentInputIndex(currentInputIndex + 1);
+            }
           }
         }
       }
-      setCurrentInputs(newInputs);
     }
   }, [currentInputIndex, currentInputs]);
 
@@ -148,6 +154,10 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
       const dartValue = selectedMultiplier * value;
       newInputs[currentInputIndex] = dartValue.toString();
       setCurrentInputs(newInputs);
+      // Auto-advance to next input
+      if (currentInputIndex < currentInputs.length - 1) {
+        setCurrentInputIndex(currentInputIndex + 1);
+      }
     }
   }, [currentInputIndex, currentInputs, selectedMultiplier]);
 
@@ -198,38 +208,37 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
     
     setSessionAnswers([...sessionAnswers, answerData]);
     
-    // Auto advance after 3 seconds
-    setTimeout(async () => {
-      if (currentQuestionIndex < totalQuestions - 1) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      } else {
-        setGameState('finished');
-        // Save stats and session to Firebase if user is logged in
-        if (userId) {
+    // Immediately advance to next question
+    if (currentQuestionIndex < totalQuestions - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    } else {
+      setGameState('finished');
+      // Save stats and session to Firebase if user is logged in
+      if (userId) {
+        (async () => {
           try {
             // Update overall stats (add 1 to score if this answer was correct)
             const finalScore = correct ? score + 1 : score;
-            
+
             // Get previous streak before updating
             const prevStats = await getUserStats(userId);
             setPreviousDailyStreak(prevStats.dailyStreak || 0);
-            
+
             await updateUserStats(userId, finalScore, totalQuestions);
-            
+
             // Get updated streak after updating
             const newStats = await getUserStats(userId);
             setCurrentDailyStreak(newStats.dailyStreak || 0);
-            
+
             // Show streak popup if streak increased or maintained
             if (newStats.dailyStreak > 0) {
               setShowStreakPopup(true);
-            } else {
             }
-            
+
             // Save detailed session
             const endTime = Date.now();
             const duration = Math.floor((endTime - startTime) / 1000);
-            
+
             await saveQuizSession({
               userId,
               startTime: new Date(startTime),
@@ -242,9 +251,9 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
             });
           } catch (error) {
           }
-        }
+        })();
       }
-    }, 3000);
+    }
   }, [currentInputs, currentQuestion, score, currentQuestionIndex, totalQuestions, userId, sessionAnswers, startTime, userSelectedNoOutshot, isNoOutshot]);
 
   const handleEnter = useCallback(() => {
@@ -287,36 +296,35 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
     
     setSessionAnswers([...sessionAnswers, answerData]);
     
-    // Auto advance after 3 seconds
-    setTimeout(async () => {
-      if (currentQuestionIndex < totalQuestions - 1) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      } else {
-        setGameState('finished');
-        // Save stats and session to Firebase if user is logged in
-        if (userId) {
+    // Immediately advance to next question
+    if (currentQuestionIndex < totalQuestions - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    } else {
+      setGameState('finished');
+      // Save stats and session to Firebase if user is logged in
+      if (userId) {
+        (async () => {
           try {
             const finalScore = isNoOutshot ? score + 1 : score;
-            
+
             // Get previous streak before updating
             const prevStats = await getUserStats(userId);
             setPreviousDailyStreak(prevStats.dailyStreak || 0);
-            
+
             await updateUserStats(userId, finalScore, totalQuestions);
-            
+
             // Get updated streak after updating
             const newStats = await getUserStats(userId);
             setCurrentDailyStreak(newStats.dailyStreak || 0);
-            
+
             // Show streak popup if streak increased or maintained
             if (newStats.dailyStreak > 0) {
               setShowStreakPopup(true);
-            } else {
             }
-            
+
             const endTime = Date.now();
             const duration = Math.floor((endTime - startTime) / 1000);
-            
+
             await saveQuizSession({
               userId,
               startTime: new Date(startTime),
@@ -329,9 +337,9 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
             });
           } catch (error) {
           }
-        }
+        })();
       }
-    }, 3000);
+    }
   }, [currentInputs, isNoOutshot, score, currentQuestion, currentQuestionIndex, totalQuestions, userId, sessionAnswers, startTime]);
 
   // Loading UI
