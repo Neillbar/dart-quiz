@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, doc, setDoc } from 'firebase/firestore';
+import { getFirestore, collection, doc, setDoc, getDocs, deleteDoc } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -15,67 +15,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+// Only include checkout numbers 61-180
 const quizData = [
-  { id: 1, name: '1', darts: 0, values: [] },
-  { id: 2, name: '2', darts: 1, values: [2] },
-  { id: 3, name: '3', darts: 2, values: [1, 2] },
-  { id: 4, name: '4', darts: 1, values: [4] },
-  { id: 5, name: '5', darts: 2, values: [1, 4] },
-  { id: 6, name: '6', darts: 1, values: [6] },
-  { id: 7, name: '7', darts: 2, values: [3, 4] },
-  { id: 8, name: '8', darts: 1, values: [8] },
-  { id: 9, name: '9', darts: 2, values: [1, 8] },
-  { id: 10, name: '10', darts: 1, values: [10] },
-  { id: 11, name: '11', darts: 2, values: [3, 8] },
-  { id: 12, name: '12', darts: 1, values: [12] },
-  { id: 13, name: '13', darts: 2, values: [5, 8] },
-  { id: 14, name: '14', darts: 1, values: [14] },
-  { id: 15, name: '15', darts: 2, values: [7, 8] },
-  { id: 16, name: '16', darts: 1, values: [16] },
-  { id: 17, name: '17', darts: 2, values: [1, 16] },
-  { id: 18, name: '18', darts: 1, values: [18] },
-  { id: 19, name: '19', darts: 2, values: [3, 16] },
-  { id: 20, name: '20', darts: 1, values: [20] },
-  { id: 21, name: '21', darts: 2, values: [5, 16] },
-  { id: 22, name: '22', darts: 1, values: [22] },
-  { id: 23, name: '23', darts: 2, values: [7, 16] },
-  { id: 24, name: '24', darts: 1, values: [24] },
-  { id: 25, name: '25', darts: 2, values: [9, 16] },
-  { id: 26, name: '26', darts: 1, values: [26] },
-  { id: 27, name: '27', darts: 2, values: [3, 24] },
-  { id: 28, name: '28', darts: 1, values: [28] },
-  { id: 29, name: '29', darts: 2, values: [13, 16] },
-  { id: 30, name: '30', darts: 1, values: [30] },
-  { id: 31, name: '31', darts: 2, values: [15, 16] },
-  { id: 32, name: '32', darts: 1, values: [32] },
-  { id: 33, name: '33', darts: 2, values: [1, 32] },
-  { id: 34, name: '34', darts: 1, values: [34] },
-  { id: 35, name: '35', darts: 2, values: [3, 32] },
-  { id: 36, name: '36', darts: 1, values: [36] },
-  { id: 37, name: '37', darts: 2, values: [5, 32] },
-  { id: 38, name: '38', darts: 1, values: [38] },
-  { id: 39, name: '39', darts: 2, values: [7, 32] },
-  { id: 40, name: '40', darts: 1, values: [40] },
-  { id: 41, name: '41', darts: 2, values: [1, 40] },
-  { id: 42, name: '42', darts: 2, values: [10, 32] },
-  { id: 43, name: '43', darts: 2, values: [3, 40] },
-  { id: 44, name: '44', darts: 2, values: [12, 32] },
-  { id: 45, name: '45', darts: 2, values: [5, 40] },
-  { id: 46, name: '46', darts: 2, values: [6, 40] },
-  { id: 47, name: '47', darts: 2, values: [7, 40] },
-  { id: 48, name: '48', darts: 2, values: [16, 32] },
-  { id: 49, name: '49', darts: 2, values: [17, 32] },
-  { id: 50, name: '50', darts: 2, values: [18, 32] },
-  { id: 51, name: '51', darts: 2, values: [19, 32] },
-  { id: 52, name: '52', darts: 2, values: [20, 32] },
-  { id: 53, name: '53', darts: 2, values: [13, 40] },
-  { id: 54, name: '54', darts: 2, values: [14, 40] },
-  { id: 55, name: '55', darts: 2, values: [15, 40] },
-  { id: 56, name: '56', darts: 2, values: [16, 40] },
-  { id: 57, name: '57', darts: 2, values: [17, 40] },
-  { id: 58, name: '58', darts: 2, values: [18, 40] },
-  { id: 59, name: '59', darts: 2, values: [19, 40] },
-  { id: 60, name: '60', darts: 2, values: [20, 40] },
   { id: 61, name: '61', darts: 2, values: [45, 16] },
   { id: 62, name: '62', darts: 2, values: [30, 32] },
   { id: 63, name: '63', darts: 2, values: [39, 24] },
@@ -201,7 +142,15 @@ const quizData = [
 export async function GET() {
   try {
     const quizCollection = collection(db, 'dartQuizOptions');
-    
+
+    // First, delete all existing documents
+    const existingDocs = await getDocs(quizCollection);
+    const deletePromises = existingDocs.docs.map(docSnapshot =>
+      deleteDoc(doc(quizCollection, docSnapshot.id))
+    );
+    await Promise.all(deletePromises);
+
+    // Then seed with new data (61-180 only)
     for (const quiz of quizData) {
       const docRef = doc(quizCollection, quiz.id.toString());
       await setDoc(docRef, {
@@ -212,16 +161,17 @@ export async function GET() {
         createdAt: new Date()
       });
     }
-    
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Quiz data uploaded successfully',
-      totalItems: quizData.length 
+
+    return NextResponse.json({
+      success: true,
+      message: 'Quiz data cleared and re-seeded successfully (61-180 only)',
+      deletedItems: existingDocs.size,
+      totalItems: quizData.length
     });
   } catch (error) {
-    return NextResponse.json({ 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error occurred' 
+    return NextResponse.json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error occurred'
     }, { status: 500 });
   }
 }

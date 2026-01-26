@@ -178,16 +178,14 @@ const QuizPage: React.FC<QuizPageProps> = ({ userId }) => {
         setShowAnswer(true);
       }
     } else {
-      // Regular question - check if the individual values match exactly
+      // Regular question - check if the values match in exact order
       const userAnswer = currentInputs.map(input => parseInt(input) || 0);
-      const correctValues = [...currentQuestion.values].sort((a, b) => b - a); // Sort descending
-      const userValues = [...userAnswer].filter(val => val > 0).sort((a, b) => b - a); // Sort descending and remove zeros
-      
-      // Check if arrays have same length and all values match
-      correct = userValues.length === correctValues.length &&
-                userValues.every((val, index) => val === correctValues[index]) &&
-                userValues.reduce((sum, val) => sum + val, 0) === parseInt(currentQuestion.name);
-      
+      const correctValues = currentQuestion.values; // Use exact order from database
+
+      // Check if arrays have same length and all values match in exact order
+      correct = userAnswer.length === correctValues.length &&
+                userAnswer.every((val, index) => val === correctValues[index]);
+
       setIsCorrect(correct);
       setShowAnswer(true);
     }
